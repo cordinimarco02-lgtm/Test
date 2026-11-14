@@ -1,35 +1,39 @@
-# Kestrel Chess Overlay v0.2 — tela inteira + orientação automática
+# Kestrel Chess Overlay v0.3 — análise sob demanda
 
-Projeto Android (Java) para **estudo e partidas contra bots**, baseado na arquitetura experimental v0.1. Não é um app oficial do Chess.com. Não toca nem controla peças. Executa Stockfish localmente (GPLv3) e não envia capturas para servidores.
+Projeto Android Java para **analisar posições de estudo e partidas contra bots**, sem jogar automaticamente. É independente do Chess.com. Processa a captura localmente, usa Stockfish ARM64 compilado no workflow do GitHub e pode ler a sugestão em voz alta com o serviço Android TTS.
 
-## Melhorias
+## Mudanças em relação à v0.2
 
-- Overlay transparente ocupando a janela inteira, com seta desenhada nas coordenadas reais da tela; a camada da seta não bloqueia os toques.
-- Reconhecimento automático da **posição de um tabuleiro verde**, inclusive quando ele ocupa a largura toda da tela. Detecta tabuleiros com cor de casas semelhante ao tema clássico verde e creme do Chess.com.
-- Orientação automática, estimando se as brancas ou as pretas estão embaixo pelas cores das peças nas duas primeiras e duas últimas fileiras. Se houver muito poucas peças, preserva a última orientação conhecida.
-- Calibração automática do modelo visual de peças quando é encontrada a posição inicial com 32 peças; não precisa mais mover uma moldura manualmente.
-- Varredura periódica (aproximadamente a cada 1,75 s após o processamento) e seta com a resposta do Stockfish. Usa duas capturas consistentes para confirmar uma mudança no tabuleiro.
-- Um painel compacto no topo com Auto: ON/OFF, Analisar, Opções e X; opção de FEN manual, ajuste da vez e reinício da calibração.
-- Workflow `android-actions/setup-android@v4` e build de APK ARM64 pelo GitHub Actions.
+- **Removido o modo Auto**: nenhuma varredura recorrente; a tela é lida somente ao tocar **Analisar posição** ou **Calibrar início**.
+- **Removidas as setas**: resultado apenas no painel flutuante, em coordenadas como `e2 → e4`, e falado em português quando houver voz TTS instalada.
+- **Tabuleiro mais flexível**: o detector tenta primeiro as casas verdes clássicas e, se falhar, procura um padrão 8×8 de duas cores alternadas, inclusive em outros temas.
+- **Orientação automática**: estima se brancas ou pretas estão embaixo. Por padrão, analisa para a cor embaixo (o usuário pode corrigir o turno em **Opções**).
+- **Calibrar início**: botão explícito para criar o modelo visual de peças com as 32 peças nas casas de origem.
+- **FEN manual**: em Opções, permite analisar uma posição sem depender da detecção visual.
+- **Nenhum clique no jogo, nenhuma jogada automática.**
 
-## Como instalar usando o celular
+## Como usar
 
-1. Extraia `KestrelChessOverlay-v2-source.zip` no Termux e envie os **arquivos extraídos** para o repositório do GitHub que já contém a versão anterior.
-2. Abra **Actions → Build Android ARM64 APK**, aguarde uma execução verde.
-3. Baixe o artifact `KestrelChessOverlay-android-arm64-debug`, extraia, instale `app-debug.apk`. Faça download com `gh run download` se o navegador corromper o APK.
-4. No Android 16, autorize sobreposição e **captura da tela inteira**.
-5. Abra uma **posição inicial limpa em um tabuleiro verde** de estudo/contra computador. A calibração é feita automaticamente quando as 32 peças estão nos quadrados de origem.
-6. O botão Auto começa ligado; o app tenta ler o tabuleiro e desenhar uma seta sobre ele. `Opções → Vez` permite corrigir a vez se você começou uma posição no meio, quando ela não pode ser inferida de uma imagem isolada.
+1. Instale o `app-debug.apk` gerado pelo GitHub Actions, abra o aplicativo e permita overlay e captura da **tela inteira**.
+2. Na **primeira utilização**, abra um tabuleiro de estudo na posição inicial sem animações e toque **Calibrar início** no painel. A orientação é detectada e os modelos de peças são salvos no app.
+3. Quando quiser analisar uma posição (preferencialmente no mesmo tema visual), toque **Analisar posição**. O app captura uma imagem, reconhece as peças com os modelos salvos, consulta Stockfish e mostra **Melhor jogada: origem → destino**. A leitura em voz depende da disponibilidade de um motor TTS com voz em português.
+4. Se for necessário, abra **Opções** e ajuste a cor que deve jogar, ou cole uma posição FEN completa e use **Analisar FEN digitado**.
+5. Toque **X** para parar a captura e fechar o painel.
 
-## Limitações reais
+## Compilar pelo Android (Termux + GitHub Actions)
 
-- A localização do tabuleiro e a orientação foram prototipadas com uma captura de tela enviada para o projeto; **não foram testadas em um celular real ou em todos os temas**. A compilação final precisa ser confirmada no Actions.
-- O reconhecedor continua usando **modelos visuais derivados da posição inicial**. Não realiza visão neural genérica nem reconhece todas as peças de uma posição nunca antes calibrada. Com menos material ou efeitos visuais, a identificação pode falhar.
-- A vez de jogar não é extraível com confiabilidade de uma imagem isolada: o app acompanha mudanças após observar a posição inicial, ou usa a vez escolhida manualmente.
-- O rastreamento de turnos pode perder lances muito rápidos e animações. A calibração pode falhar se banners, destaques ou outras janelas ocultarem peças. Não use a resposta como informação garantida sem revisar a posição.
-- Direitos de roque e en passant não são detectados sem histórico completo; FEN automático usa `- -`. FEN manual admite os seis campos.
-- Captura via Android MediaProjection pode precisar ser reiniciada após rotação ou bloqueio de tela. Não é recomendado em partidas competitivas humanas, nas quais assistentes de engine violam as regras da plataforma.
+Extraia o ZIP de código-fonte na raiz do repositório GitHub que já contém o workflow e execute `git push`. O arquivo `.github/workflows/build-apk.yml` roda o build. Abra a execução verde em GitHub Actions e baixe o artifact `KestrelChessOverlay-android-arm64-debug`. Para evitar downloads incompletos, use `gh run download` e teste o APK com `unzip -t`.
+
+## Limitações
+
+- O detector visual é **heurístico**, não OCR nem visão neural universal. Pode falhar com temas diferentes, capturas parciais, banners ou peças cobrindo as casas.
+- O detector de orientação infere **qual cor está embaixo**, não verifica quem tem o turno em uma captura isolada. O valor padrão é o lado de baixo; ajuste em Opções se necessário.
+- **Reconhecimento de peças exige calibração na posição inicial** e funciona melhor com o mesmo tamanho e estilo de peças. Posições arbitrárias sem calibração exigem FEN manual. Confirme a posição antes de confiar na sugestão.
+- Direitos de roque e en passant não são inferidos sem histórico completo: o modo visual usa `- -`. A opção FEN manual permite informar os direitos reais.
+- O serviço de voz não garante que um motor TTS em português esteja instalado.
+- Não testado em todos os dispositivos Android; é necessário compilar e validar o APK em um dispositivo real.
+- Não é recomendado nem destinado ao uso em partidas competitivas entre pessoas, que violaria as regras de assistência por engine do Chess.com.
 
 ## Licenças
 
-O código original da reescrita é independente do repositório Python citado; consulte a licença original para uso dos respectivos componentes. O Stockfish é GPLv3; distribuições devem respeitar essa licença.
+O código do app é uma reescrita independente. Stockfish é GPLv3, e distribuições que o incluam devem cumprir essa licença.

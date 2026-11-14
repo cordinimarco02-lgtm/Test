@@ -32,12 +32,12 @@ public class MainActivity extends Activity {
         TextView text = new TextView(this);
         text.setText("Modo estudo / partidas contra bots.\n\n" +
             "1. Permita aparecer sobre outros apps e capturar a tela inteira.\n" +
-            "2. Abra uma posição inicial limpa em um tabuleiro verde.\n" +
-            "3. A localização, orientação e calibração são automáticas.\n" +
-            "4. Uma seta aponta o melhor lance do lado a jogar.\n" +
-            "5. Se abrir no meio de uma partida, informe manualmente a vez em Opções.\n\n" +
-            "A análise automática depende de conhecer as peças. Na primeira vez, exiba as 32 peças na posição inicial. " +
-            "A vez de jogar é rastreada a partir desse ponto e não pode ser deduzida com certeza de uma imagem isolada.\n\n" +
+            "2. Na primeira utilização, abra a posição inicial de treino e toque Calibrar início.\n" +
+            "3. Depois, toque Analisar posição quando quiser uma sugestão.\n" +
+            "4. O melhor lance aparece em texto e é falado, se houver voz PT-BR disponível.\n" +
+            "5. Em Opções, corrija a vez ou insira uma posição FEN se necessário.\n\n" +
+            "Não existe análise periódica ou movimento automático de peças. " +
+            "O reconhecimento visual é experimental e pode exigir nova calibração.\n\n" +
             "Uso apenas para treinamento e partidas contra computador; não use em jogos competitivos contra pessoas.");
         text.setTextColor(Color.LTGRAY);
         text.setTextSize(16);

@@ -67,13 +67,102 @@ public final class BoardLocator {
             }
             if(bestEdge>35f)best=new Rect(best.left,edgeTop,best.right,edgeTop+best.width());
         }
-        // Each 64-square grid contributes four probes; at least 72% must match.
+        // The classic palette may vary due to display theme, blue-light filters or screenshots.
+        // Only if it fails, attempt a color-independent alternating-square detector.
         if(best==null || bestScore<175f) {
-            throw new IllegalStateException("Tabuleiro verde não encontrado. Abra o tabuleiro inteiro, sem animações.");
+            GenericMatch fallback=locateAnyCheckerboard(bitmap);
+            if(fallback!=null) {
+                best=fallback.bounds;
+                bestScore=fallback.score;
+            }
+        }
+        if(best==null || bestScore<175f) {
+            throw new IllegalStateException(
+                "Tabuleiro não encontrado nesta captura. Mostre as 64 casas sem menus sobrepostos; " +
+                "ou informe o FEN em Opções.");
         }
         Orientation orientation=orientation(bitmap,best);
         boolean useBlack=orientation.reliable ? orientation.black : Boolean.TRUE.equals(previousBlackBottom);
         return new Result(best,useBlack,orientation.reliable,bestScore/256f);
+    }
+
+    private static final class GenericMatch {
+        final Rect bounds;
+        final float score;
+        GenericMatch(Rect bounds,float score){this.bounds=bounds;this.score=score;}
+    }
+
+    private static GenericMatch locateAnyCheckerboard(Bitmap bitmap) {
+        int width=bitmap.getWidth(),height=bitmap.getHeight();
+        float bestScore=-1f;
+        Rect best=null;
+        for(float fraction:new float[]{1f,.97f,.94f,.90f,.85f,.80f,.75f}) {
+            int side=Math.min((int)(width*fraction),height);
+            if(side<240)continue;
+            int xStep=Math.max(7,side/30),yStep=Math.max(4,side/125);
+            for(int left=0;left<=width-side;left+=xStep) {
+                for(int top=0;top<=height-side;top+=yStep) {
+                    float score=genericScore(bitmap,left,top,side);
+                    if(score>bestScore){bestScore=score;best=new Rect(left,top,left+side,top+side);}
+                }
+            }
+            // Always include exact centered/right-aligned x, even when grid steps skip it.
+            for(int left:new int[]{(width-side)/2,width-side}) {
+                for(int top=0;top<=height-side;top+=yStep) {
+                    float score=genericScore(bitmap,left,top,side);
+                    if(score>bestScore){bestScore=score;best=new Rect(left,top,left+side,top+side);}
+                }
+            }
+        }
+        if(best==null || bestScore<175f)return null;
+        int side=best.width();
+        int minX=Math.max(0,best.left-14),maxX=Math.min(width-side,best.left+14);
+        int minY=Math.max(0,best.top-14),maxY=Math.min(height-side,best.top+14);
+        for(int x=minX;x<=maxX;x++)for(int y=minY;y<=maxY;y++) {
+            float score=genericScore(bitmap,x,y,side);
+            if(score>bestScore){bestScore=score;best=new Rect(x,y,x+side,y+side);}
+        }
+        return new GenericMatch(best,bestScore);
+    }
+
+    /** Color-independent 8x8 parity detector. Corners are sampled to avoid pieces.
+     *  A candidate must have two separated and internally consistent tile colors. */
+    private static float genericScore(Bitmap image,int left,int top,int side) {
+        int[] reds=new int[256],greens=new int[256],blues=new int[256];
+        int[] parity=new int[256];
+        double[][] sum=new double[2][3];
+        float sq=side/8f;
+        int index=0;
+        for(int row=0;row<8;row++)for(int col=0;col<8;col++) {
+            int cls=(row+col)&1;
+            for(float[] pt:PROBES) {
+                int x=(int)(left+(col+pt[0])*sq);
+                int y=(int)(top+(row+pt[1])*sq);
+                int p=image.getPixel(x,y);
+                int r=Color.red(p),g=Color.green(p),b=Color.blue(p);
+                reds[index]=r;greens[index]=g;blues[index]=b;parity[index]=cls;
+                sum[cls][0]+=r;sum[cls][1]+=g;sum[cls][2]+=b;
+                index++;
+            }
+        }
+        double[] a={sum[0][0]/128d,sum[0][1]/128d,sum[0][2]/128d};
+        double[] b={sum[1][0]/128d,sum[1][1]/128d,sum[1][2]/128d};
+        double dr=a[0]-b[0],dg=a[1]-b[1],db=a[2]-b[2];
+        double contrast=Math.sqrt(dr*dr+dg*dg+db*db);
+        if(contrast<45)return -1f;
+        int right=0;
+        double noise=0;
+        for(int i=0;i<256;i++) {
+            double[] own=parity[i]==0?a:b;
+            double[] other=parity[i]==0?b:a;
+            double r=reds[i]-own[0],g=greens[i]-own[1],bl=blues[i]-own[2];
+            double ownDistance=r*r+g*g+bl*bl;
+            r=reds[i]-other[0];g=greens[i]-other[1];bl=blues[i]-other[2];
+            double otherDistance=r*r+g*g+bl*bl;
+            if(ownDistance<otherDistance)right++;
+            noise+=Math.sqrt(ownDistance);
+        }
+        return (float)(right - .4d*(noise/256d));
     }
 
     private static float edgeContrast(Bitmap bmp,int left,int top,int size) {
