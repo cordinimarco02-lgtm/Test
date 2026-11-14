@@ -1,60 +1,35 @@
-# Kestrel Chess Overlay — Android (ARM64)
+# Kestrel Chess Overlay v0.2 — tela inteira + orientação automática
 
-An Android-native rewrite inspired by [MusadiqPasha/Chess.com-AI](https://github.com/MusadiqPasha/Chess.com-AI), not a direct Python port.
-The original repository is MIT-licensed; this project uses none of its Python/TensorFlow files. The ARM64 Stockfish executable is compiled by CI from the official [Stockfish](https://github.com/official-stockfish/Stockfish) project, subject to **GPLv3**.
+Projeto Android (Java) para **estudo e partidas contra bots**, baseado na arquitetura experimental v0.1. Não é um app oficial do Chess.com. Não toca nem controla peças. Executa Stockfish localmente (GPLv3) e não envia capturas para servidores.
 
-## Features
+## Melhorias
 
-- Android 10+; ARM64 only, designed for Android 16.
-- Move and resize a transparent overlay on top of an open chessboard.
-- MediaProjection screen capture with mandatory Android consent and visible ongoing notification.
-- Start-position visual calibration: lightweight template matching of 12 types of chess pieces, using the *exact* board theme and orientation selected during calibration.
-- Convert sampled squares into FEN; manual FEN correction is available inside the overlay.
-- Offline Stockfish analysis from an ARM64 executable compiled from upstream source in GitHub Actions.
-- Draw a translucent arrow for the selected move. **Never taps or moves pieces automatically.**
-- Processing entirely on device. No network permissions.
+- Overlay transparente ocupando a janela inteira, com seta desenhada nas coordenadas reais da tela; a camada da seta não bloqueia os toques.
+- Reconhecimento automático da **posição de um tabuleiro verde**, inclusive quando ele ocupa a largura toda da tela. Detecta tabuleiros com cor de casas semelhante ao tema clássico verde e creme do Chess.com.
+- Orientação automática, estimando se as brancas ou as pretas estão embaixo pelas cores das peças nas duas primeiras e duas últimas fileiras. Se houver muito poucas peças, preserva a última orientação conhecida.
+- Calibração automática do modelo visual de peças quando é encontrada a posição inicial com 32 peças; não precisa mais mover uma moldura manualmente.
+- Varredura periódica (aproximadamente a cada 1,75 s após o processamento) e seta com a resposta do Stockfish. Usa duas capturas consistentes para confirmar uma mudança no tabuleiro.
+- Um painel compacto no topo com Auto: ON/OFF, Analisar, Opções e X; opção de FEN manual, ajuste da vez e reinício da calibração.
+- Workflow `android-actions/setup-android@v4` e build de APK ARM64 pelo GitHub Actions.
 
-## How to create the .apk without a PC
+## Como instalar usando o celular
 
-1. Unzip this project and upload *contents* of folder `KestrelChessOverlay` to a **new GitHub repository**.
-2. Open the repository's **Actions** tab. Enable workflows if asked.
-3. Run **Build Android ARM64 APK** using `Run workflow` (or push to `main`).
-4. On successful completion, open the workflow run's **Artifacts**, download `KestrelChessOverlay-android-arm64-debug`, extract it and install `app-debug.apk` on your Android phone.
+1. Extraia `KestrelChessOverlay-v2-source.zip` no Termux e envie os **arquivos extraídos** para o repositório do GitHub que já contém a versão anterior.
+2. Abra **Actions → Build Android ARM64 APK**, aguarde uma execução verde.
+3. Baixe o artifact `KestrelChessOverlay-android-arm64-debug`, extraia, instale `app-debug.apk`. Faça download com `gh run download` se o navegador corromper o APK.
+4. No Android 16, autorize sobreposição e **captura da tela inteira**.
+5. Abra uma **posição inicial limpa em um tabuleiro verde** de estudo/contra computador. A calibração é feita automaticamente quando as 32 peças estão nos quadrados de origem.
+6. O botão Auto começa ligado; o app tenta ler o tabuleiro e desenhar uma seta sobre ele. `Opções → Vez` permite corrigir a vez se você começou uma posição no meio, quando ela não pode ser inferida de uma imagem isolada.
 
-A cloud build with Android SDK/NDK and Stockfish compilation is used because the delivered source ZIP contains no checked-in APK or Stockfish binary. This project was written but could not be compiled or device-tested in the current environment; you may need to adjust code or build settings based on the first CI log.
+## Limitações reais
 
-## Run
+- A localização do tabuleiro e a orientação foram prototipadas com uma captura de tela enviada para o projeto; **não foram testadas em um celular real ou em todos os temas**. A compilação final precisa ser confirmada no Actions.
+- O reconhecedor continua usando **modelos visuais derivados da posição inicial**. Não realiza visão neural genérica nem reconhece todas as peças de uma posição nunca antes calibrada. Com menos material ou efeitos visuais, a identificação pode falhar.
+- A vez de jogar não é extraível com confiabilidade de uma imagem isolada: o app acompanha mudanças após observar a posição inicial, ou usa a vez escolhida manualmente.
+- O rastreamento de turnos pode perder lances muito rápidos e animações. A calibração pode falhar se banners, destaques ou outras janelas ocultarem peças. Não use a resposta como informação garantida sem revisar a posição.
+- Direitos de roque e en passant não são detectados sem histórico completo; FEN automático usa `- -`. FEN manual admite os seis campos.
+- Captura via Android MediaProjection pode precisar ser reiniciada após rotação ou bloqueio de tela. Não é recomendado em partidas competitivas humanas, nas quais assistentes de engine violam as regras da plataforma.
 
-1. Install the generated APK and launch the app.
-2. Grant “Display over other apps” permission.
-3. Consent to screen capture. Choose **Entire screen**, not a single app, if Android asks.
-4. Open a chess position in a supported app. For the first calibration **use the normal starting position**, with all pieces visible, no promotion animation or overlays on the board.
-5. Drag the overlay grid exactly onto the 8×8 square board. Use its bottom-right green corner to resize. Match all four edges.
-6. Set **Brancas abaixo** / **Pretas abaixo** to match your board, then press **Calibrar**.
-7. Tap **Trancar** to make the board overlay transparent to touches.
-8. For a study position, choose **Vez: brancas / pretas**, then tap **Analisar**. The UCI Stockfish move appears in the panel and an arrow over the board.
-9. If recognition is wrong, edit the **FEN** box (e.g. full FEN `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1`) and tap **Analisar FEN escrito**.
-10. Tap **X** to stop screen capture and the overlay.
+## Licenças
 
-## Limits
-
-- **Not a finished port of the TensorFlow detector**: this uses calibration-based visual templates, so recognition may fail with piece themes, animations, highlights, board crops, scaling, or overlay insets. Always check the recognized FEN. It may need recalibration.
-- Exact legal FEN cannot always be inferred from screenshots: **castling rights, en passant, halfmove clock and move number** require history. As a conservative default, automatic recognition sets castling and en-passant to `-`, so castling moves will not be proposed automatically. The manual field accepts a **full 6-field FEN** to correct this, including castling rights, side to move and en passant.
-- The overlay is manual-trigger rather than continuous. It does not interact with the game or detect whose turn it is automatically.
-- Stockfish is GPL-3.0. Distributing a modified APK with Stockfish requires complying with that license, including corresponding source obligations.
-- Android MediaProjection and overlay privileges vary by version and manufacturer. Screen orientation changes or protected content may invalidate capture until restart.
-- The implementation does not access chess.com accounts or use its API.
-
-## Fair play
-
-Chess.com prohibits use of engines to analyze positions during games against other users (including Live and Daily). Use only for personal studies, post-game analysis and games versus computers/bots where engine assistance is allowed.
-
-## Main files
-
-- `MainActivity.java`: user permission flow.
-- `OverlayService.java`: foreground service, capture and floating panel.
-- `BoardOverlay.java`: touchable alignment frame and move arrow.
-- `BoardRecognizer.java`: screenshot piece matching and FEN extraction.
-- `FenUtils.java`: FEN validation and board coordinate mapping.
-- `UciEngine.java`: ARM64 Stockfish subprocess over UCI protocol.
-- `.github/workflows/build-apk.yml`: executable cloud build pipeline.
+O código original da reescrita é independente do repositório Python citado; consulte a licença original para uso dos respectivos componentes. O Stockfish é GPLv3; distribuições devem respeitar essa licença.

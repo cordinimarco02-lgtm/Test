@@ -30,14 +30,15 @@ public class MainActivity extends Activity {
         heading.setTextSize(24);
         root.addView(heading);
         TextView text = new TextView(this);
-        text.setText("Análise de posições em estudos e partidas contra bots.\n\n" +
-            "1. Autorize exibição sobre outros apps.\n" +
-            "2. Autorize compartilhamento da tela inteira.\n" +
-            "3. Abra um tabuleiro na posição inicial.\n" +
-            "4. Arraste e redimensione o quadro do overlay.\n" +
-            "5. Toque em Calibrar, depois Trancar.\n" +
-            "6. Ajuste o lado a jogar e toque em Analisar.\n\n" +
-            "Não analisa partidas humanas em andamento. O app não toca no tabuleiro.");
+        text.setText("Modo estudo / partidas contra bots.\n\n" +
+            "1. Permita aparecer sobre outros apps e capturar a tela inteira.\n" +
+            "2. Abra uma posição inicial limpa em um tabuleiro verde.\n" +
+            "3. A localização, orientação e calibração são automáticas.\n" +
+            "4. Uma seta aponta o melhor lance do lado a jogar.\n" +
+            "5. Se abrir no meio de uma partida, informe manualmente a vez em Opções.\n\n" +
+            "A análise automática depende de conhecer as peças. Na primeira vez, exiba as 32 peças na posição inicial. " +
+            "A vez de jogar é rastreada a partir desse ponto e não pode ser deduzida com certeza de uma imagem isolada.\n\n" +
+            "Uso apenas para treinamento e partidas contra computador; não use em jogos competitivos contra pessoas.");
         text.setTextColor(Color.LTGRAY);
         text.setTextSize(16);
         text.setPadding(0,18,0,22);

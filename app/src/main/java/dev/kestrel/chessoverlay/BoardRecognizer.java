@@ -31,6 +31,14 @@ public final class BoardRecognizer {
     }
     public boolean isCalibrated() { return !models.isEmpty(); }
 
+    public void clearCalibration() {
+        models.clear();
+        File file = new File(context.getFilesDir(), FILE_NAME);
+        if (file.exists() && !file.delete()) {
+            android.util.Log.w("KestrelChess", "Could not delete old calibration; memory reset anyway");
+        }
+    }
+
     public void calibrate(Bitmap capture, Rect bounds, boolean blackBottom) throws Exception {
         if (capture == null) throw new IllegalArgumentException("Sem captura de tela");
         List<Model> next = new ArrayList<>();
